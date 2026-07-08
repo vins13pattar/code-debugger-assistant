@@ -1,0 +1,11 @@
+# buggy_python.py — Example file for Code Debugger Assistant demo
+# Issues:
+#   1. Missing colon at end of function definition (line 1)
+#   2. Missing second argument in function call (line 4)
+#   3. Undefined variable used in print (line 5 — result may be None if above crashes)
+
+def add_numbers(a, b)
+    return a + b
+
+result = add_numbers(10)
+print("Result is", result)
