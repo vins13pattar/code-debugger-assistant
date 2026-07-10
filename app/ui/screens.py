@@ -162,6 +162,9 @@ class CodePreviewScreen(Screen):
         padding: 0 2;
         margin-bottom: 1;
     }
+    #code-scroll {
+        height: 1fr;
+    }
     #btn-row {
         height: 3;
         margin-top: 1;
@@ -176,7 +179,7 @@ class CodePreviewScreen(Screen):
         yield SectionHeader(f"📄  {app.file_path.name}")  # type: ignore[union-attr]
         yield Static(f" 🔍 Language: {app.language} ", id="lang-badge")
 
-        with ScrollableContainer():
+        with ScrollableContainer(id="code-scroll"):
             yield CodeViewer(
                 code=app.source_code,
                 language=app.language,

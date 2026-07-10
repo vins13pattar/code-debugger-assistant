@@ -103,9 +103,7 @@ class DiffViewer(Static):
     DiffViewer {
         border: round $accent-darken-2;
         padding: 1 2;
-        overflow-y: auto;
         height: auto;
-        max-height: 20;
         background: $surface-darken-1;
     }
     """
@@ -143,8 +141,7 @@ class CodeViewer(Static):
     CodeViewer {
         border: round $accent-darken-2;
         padding: 0 1;
-        overflow-y: auto;
-        max-height: 20;
+        height: auto;
         background: $surface-darken-1;
     }
     """
