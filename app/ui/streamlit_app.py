@@ -41,6 +41,7 @@ def _init_state() -> None:
     defaults: dict = {
         "step": 1,
         "file_path": None,       # Path | None
+        "file_source": "path",   # "upload" | "path"
         "source_code": "",
         "language": "",
         "analysis_result": None,  # DebugAnalysisResult | None
@@ -134,6 +135,7 @@ def _step1() -> None:
                     st.session_state.update({
                         "source_code": raw,
                         "file_path": fake_path,
+                        "file_source": "upload",
                         "language": detect_language(fake_path),
                     })
                     _go(2)
@@ -154,6 +156,7 @@ def _step1() -> None:
                     st.session_state.update({
                         "source_code": src,
                         "file_path": resolved,
+                        "file_source": "path",
                         "language": detect_language(resolved),
                     })
                     _go(2)
@@ -282,24 +285,59 @@ def _step4() -> None:
 
     st.divider()
 
+    is_uploaded = st.session_state.get("file_source") == "upload"
+
+    # For uploaded files, let user specify save directory
+    save_path = fp  # default: resolved path from "Enter Path" flow
+    if is_uploaded:
+        save_dir_str = st.text_input(
+            "📁 Save directory (for Save / Overwrite)",
+            placeholder="/home/user/project/",
+            key="save_dir_input",
+        )
+        if save_dir_str and save_dir_str.strip():
+            save_dir = Path(save_dir_str.strip()).resolve()
+            if save_dir.is_dir():
+                save_path = save_dir / fp.name
+            else:
+                st.warning(f"⚠️ Directory not found: {save_dir}")
+                save_path = None
+        else:
+            save_path = None
+
     # Action buttons
-    c_back, c_copy, c_over, c_rej = st.columns([1, 2, 2, 1])
+    disable_fs = is_uploaded and save_path is None
+    ext = fp.suffix
+    corrected_filename = f"{fp.stem}_corrected{ext}"
+
+    c_back, c_copy, c_over, c_dl, c_rej = st.columns([1, 2, 2, 2, 1])
     with c_back:
         if st.button("← Back", key="app_back"):
             _go(3)
             st.rerun()
     with c_copy:
-        if st.button("💾 Save Corrected Copy", key="save_copy", use_container_width=True):
-            ok, msg = save_corrected_copy(fp, result.corrected_code)
+        if st.button("💾 Save Corrected Copy", key="save_copy",
+                      use_container_width=True, disabled=disable_fs):
+            ok, msg = save_corrected_copy(save_path, result.corrected_code)
             st.session_state.update({"status_success": ok, "status_message": msg})
             _go(5)
             st.rerun()
     with c_over:
-        if st.button("✅ Approve & Overwrite", key="overwrite", type="primary", use_container_width=True):
-            ok, msg = overwrite_file(fp, result.corrected_code, create_backup=True)
+        if st.button("✅ Approve & Overwrite", key="overwrite", type="primary",
+                      use_container_width=True, disabled=disable_fs):
+            ok, msg = overwrite_file(save_path, result.corrected_code, create_backup=True)
             st.session_state.update({"status_success": ok, "status_message": msg})
             _go(5)
             st.rerun()
+    with c_dl:
+        st.download_button(
+            label="⬇️ Download",
+            data=result.corrected_code,
+            file_name=corrected_filename,
+            mime="text/plain",
+            key="download_corrected",
+            use_container_width=True,
+        )
     with c_rej:
         if st.button("❌ Reject", key="reject", use_container_width=True):
             st.session_state.update({
@@ -308,12 +346,6 @@ def _step4() -> None:
             })
             _go(5)
             st.rerun()
-
-    if not fp.exists():
-        st.warning(
-            "⚠️ File was loaded via upload — **Approve & Overwrite** and **Save Copy** "
-            "require a real filesystem path. Use the *Enter Path* tab in Step 1."
-        )
 
 
 # ─── Step 5 — Status ──────────────────────────────────────────────────────────

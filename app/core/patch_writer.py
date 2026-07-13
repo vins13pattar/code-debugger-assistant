@@ -28,7 +28,7 @@ def overwrite_file(
         (success, message) tuple.
     """
     try:
-        if create_backup:
+        if create_backup and file_path.exists():
             backup_path = file_path.with_suffix(file_path.suffix + BACKUP_SUFFIX)
             backup_path.write_text(
                 file_path.read_text(encoding="utf-8", errors="replace"),
